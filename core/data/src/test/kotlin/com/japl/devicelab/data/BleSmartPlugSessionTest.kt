@@ -1,0 +1,132 @@
+package com.japl.devicelab.data
+
+import com.japl.devicelab.ble.BleUnavailableException
+import com.japl.devicelab.ble.CharacteristicChange
+import com.japl.devicelab.ble.GattLinkState
+import com.japl.devicelab.ble.GattTimeoutException
+import com.japl.devicelab.domain.ConnectionState
+import com.japl.devicelab.domain.FailureReason
+import com.japl.devicelab.domain.PowerState
+import com.japl.devicelab.protocol.SmartPlugProfile
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BleSmartPlugSessionTest {
+
+    private val clients = mutableListOf<FakeGattClient>()
+    private var configure: FakeGattClient.() -> Unit = {}
+
+    private fun TestScope.session(scope: CoroutineScope = backgroundScope) =
+        BleSmartPlugSession(gattFactory = { FakeGattClient().apply(configure).also { clients += it } }, scope = scope)
+
+    private fun test(block: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher(), testBody = block)
+
+    @Test
+    fun connect_success_readsPowerAndEnablesNotifications() = test {
+        configure = { powerValue = byteArrayOf(1) }
+        val session = session()
+        session.connect()
+        assertEquals(ConnectionState.Connected, session.connectionState.value)
+        assertEquals(PowerState.ON, session.powerState.value)
+        assertEquals(listOf(SmartPlugProfile.POWER_STATE), clients.single().notificationsEnabled)
+    }
+
+    @Test
+    fun connect_whenServiceMissing_failsWithNotAPlug() = test {
+        configure = { hasPlugService = false }
+        val session = session()
+        session.connect()
+        assertEquals(ConnectionState.Failed(FailureReason.NOT_A_PLUG), session.connectionState.value)
+        assertTrue(clients.single().closed)
+    }
+
+    @Test
+    fun connect_whenGattTimesOut_failsWithTimeout() = test {
+        configure = { connectError = GattTimeoutException("connect") }
+        val session = session()
+        session.connect()
+        assertEquals(ConnectionState.Failed(FailureReason.TIMEOUT), session.connectionState.value)
+        assertTrue(clients.single().closed)
+    }
+
+    @Test
+    fun connect_whenBluetoothOff_failsWithBluetoothOff() = test {
+        configure = { connectError = BleUnavailableException() }
+        val session = session()
+        session.connect()
+        assertEquals(ConnectionState.Failed(FailureReason.BLUETOOTH_OFF), session.connectionState.value)
+    }
+
+    @Test
+    fun connect_afterFailure_usesAFreshGattClient() = test {
+        configure = { connectError = FakeGattClient.failure(133) }
+        val session = session()
+        session.connect()
+        assertEquals(ConnectionState.Failed(FailureReason.UNKNOWN), session.connectionState.value)
+        configure = {}
+        session.connect()
+        assertEquals(ConnectionState.Connected, session.connectionState.value)
+        assertEquals(2, clients.size)
+    }
+
+    @Test
+    fun notification_updatesPowerState() = test {
+        val session = session()
+        session.connect()
+        clients.single().changes.emit(CharacteristicChange(SmartPlugProfile.POWER_STATE, byteArrayOf(1)))
+        assertEquals(PowerState.ON, session.powerState.value)
+    }
+
+    @Test
+    fun invalidNotification_isIgnored() = test {
+        val session = session()
+        session.connect()
+        clients.single().changes.emit(CharacteristicChange(SmartPlugProfile.POWER_STATE, byteArrayOf(2)))
+        assertEquals(PowerState.OFF, session.powerState.value)
+    }
+
+    @Test
+    fun linkDropsAfterConnected_failsWithConnectionLost() = test {
+        val session = session()
+        session.connect()
+        clients.single().linkState.value = GattLinkState.DISCONNECTED
+        assertEquals(ConnectionState.Failed(FailureReason.CONNECTION_LOST), session.connectionState.value)
+    }
+
+    @Test
+    fun setPower_writesEncodedValue_andUpdatesState() = test {
+        val session = session()
+        session.connect()
+        assertTrue(session.setPower(PowerState.ON).isSuccess)
+        val (uuid, value) = clients.single().writes.single()
+        assertEquals(SmartPlugProfile.POWER_STATE, uuid)
+        assertContentEquals(byteArrayOf(1), value)
+        assertEquals(PowerState.ON, session.powerState.value)
+    }
+
+    @Test
+    fun setPower_whenWriteFails_returnsFailure_andKeepsState() = test {
+        val session = session()
+        session.connect()
+        clients.single().writeError = FakeGattClient.failure(19)
+        assertTrue(session.setPower(PowerState.ON).isFailure)
+        assertEquals(PowerState.OFF, session.powerState.value)
+    }
+
+    @Test
+    fun close_closesGatt_andReportsDisconnected() = test {
+        val session = session()
+        session.connect()
+        session.close()
+        assertTrue(clients.single().closed)
+        assertEquals(ConnectionState.Disconnected, session.connectionState.value)
+    }
+}
