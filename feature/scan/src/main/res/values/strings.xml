@@ -1,0 +1,14 @@
+<resources>
+    <string name="scan_title">DeviceLab</string>
+    <string name="scan">Scan</string>
+    <string name="stop">Stop</string>
+    <string name="no_plugs">No plugs found yet. Start the simulator and tap Scan.</string>
+    <string name="unnamed_device">Unnamed device</string>
+    <string name="rssi">%1$d dBm</string>
+    <string name="message_permissions">DeviceLab needs Bluetooth permissions to find nearby plugs.</string>
+    <string name="message_bluetooth_off">Bluetooth is off.</string>
+    <string name="message_scan_failed">The scan could not start. Wait a moment and try again.</string>
+    <string name="action_grant">Grant permissions</string>
+    <string name="action_turn_on">Turn on Bluetooth</string>
+    <string name="action_retry">Try again</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.japl.devicelab.testing
 
+import com.japl.devicelab.domain.ConnectionState
 import com.japl.devicelab.domain.NearbyPlug
 import com.japl.devicelab.domain.SmartPlugRepository
 import com.japl.devicelab.domain.SmartPlugSession
@@ -26,6 +27,13 @@ class FakeSmartPlugRepository : SmartPlugRepository {
         plugs.collect { emit(it) }
     }
 
+    private var connectResultForNewSessions: ConnectionState = ConnectionState.Connected
+
+    /** Sessions opened from now on end [FakeSmartPlugSession.connect] in [result]. */
+    fun nextConnectResult(result: ConnectionState) {
+        connectResultForNewSessions = result
+    }
+
     override fun openSession(address: String): SmartPlugSession =
-        FakeSmartPlugSession(address).also { _sessions += it }
+        FakeSmartPlugSession(address).apply { connectResult = connectResultForNewSessions }.also { _sessions += it }
 }

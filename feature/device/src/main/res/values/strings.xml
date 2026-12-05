@@ -1,0 +1,14 @@
+<resources>
+    <string name="power">Power</string>
+    <string name="retry">Retry</string>
+    <string name="state_disconnected">Disconnected</string>
+    <string name="state_connecting">Connecting…</string>
+    <string name="state_connected">Connected</string>
+    <string name="state_failed">Not connected</string>
+    <string name="error_bluetooth_off">Bluetooth is off.</string>
+    <string name="error_not_a_plug">This device is not a DeviceLab plug.</string>
+    <string name="error_timeout">The plug did not answer. Is it in range?</string>
+    <string name="error_connection_lost">The connection was lost.</string>
+    <string name="error_unknown">The connection failed.</string>
+    <string name="error_write_failed">The plug did not accept the change.</string>
+</resources>
