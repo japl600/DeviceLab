@@ -106,6 +106,31 @@ class BleSmartPlugSessionTest {
     }
 
     @Test
+    fun plugServiceRemovedWhileConnected_failsWithConnectionLost_andClosesGatt() = test {
+        val session = session()
+        session.connect()
+        val gatt = clients.single()
+        gatt.hasPlugService = false
+        gatt.servicesChanged.emit(Unit)
+        assertEquals(1, gatt.discoveries)
+        assertEquals(ConnectionState.Failed(FailureReason.CONNECTION_LOST), session.connectionState.value)
+        assertTrue(gatt.closed)
+    }
+
+    @Test
+    fun servicesChangedButPlugStillThere_staysConnected_rereadsPower_andReenablesNotifications() = test {
+        val session = session()
+        session.connect()
+        val gatt = clients.single()
+        gatt.powerValue = byteArrayOf(1)
+        gatt.servicesChanged.emit(Unit)
+        assertEquals(1, gatt.discoveries)
+        assertEquals(ConnectionState.Connected, session.connectionState.value)
+        assertEquals(PowerState.ON, session.powerState.value)
+        assertEquals(2, gatt.notificationsEnabled.size)
+    }
+
+    @Test
     fun setPower_writesEncodedValue_andUpdatesState() = test {
         val session = session()
         session.connect()

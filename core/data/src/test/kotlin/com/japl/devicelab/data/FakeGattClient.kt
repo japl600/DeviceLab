@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeGattClient : GattClient {
     override val linkState = MutableStateFlow(GattLinkState.DISCONNECTED)
     override val changes = MutableSharedFlow<CharacteristicChange>()
+    override val servicesChanged = MutableSharedFlow<Unit>()
 
     var connectError: Throwable? = null
     var hasPlugService = true
@@ -24,6 +25,9 @@ class FakeGattClient : GattClient {
 
     /** Simulates the link dropping right after notifications are enabled, before the session reports Connected. */
     var dropLinkOnEnableNotifications = false
+
+    var discoveries = 0
+        private set
 
     val writes = mutableListOf<Pair<UUID, ByteArray>>()
     val notificationsEnabled = mutableListOf<UUID>()
@@ -38,6 +42,10 @@ class FakeGattClient : GattClient {
         }
         connectGate?.await()
         linkState.value = GattLinkState.CONNECTED
+    }
+
+    override suspend fun discoverServices() {
+        discoveries++
     }
 
     override fun hasCharacteristic(service: UUID, characteristic: UUID) = hasPlugService

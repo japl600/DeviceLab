@@ -14,6 +14,7 @@ import android.os.Build
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,10 @@ class AndroidGattClient(
     private val _changes = MutableSharedFlow<CharacteristicChange>(extraBufferCapacity = 64)
     override val changes: Flow<CharacteristicChange> = _changes.asSharedFlow()
 
+    // Several indications in a row need only one rediscovery: keep the latest.
+    private val _servicesChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val servicesChanged: Flow<Unit> = _servicesChanged.asSharedFlow()
+
     override suspend fun connect() {
         val adapter = bluetoothManager.adapter?.takeIf { it.isEnabled } ?: throw BleUnavailableException()
         val device = adapter.getRemoteDevice(address)
@@ -60,6 +65,11 @@ class AndroidGattClient(
             gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
             true
         }
+    }
+
+    // An operation like any other: onServicesDiscovered completes it, so it must not overlap a read or a write.
+    override suspend fun discoverServices() {
+        runOperation("discover services") { requireGatt().discoverServices() }
     }
 
     override fun hasCharacteristic(service: UUID, characteristic: UUID): Boolean =
@@ -168,6 +178,12 @@ class AndroidGattClient(
             // Status 133 (GATT_ERROR) lands here too: the classic "connection failed" from the Android stack.
             _linkState.value = GattLinkState.DISCONNECTED
             pending?.completeExceptionally(GattException(status, "Disconnected with status $status"))
+        }
+
+        // Android 12+. A peripheral that removes its service may keep the link up (another app on it can hold the
+        // same connection), so this, not a disconnection, is how the central learns the service is gone.
+        override fun onServiceChanged(gatt: BluetoothGatt) {
+            _servicesChanged.tryEmit(Unit)
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {

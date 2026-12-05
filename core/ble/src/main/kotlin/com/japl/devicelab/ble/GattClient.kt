@@ -17,8 +17,17 @@ interface GattClient {
     val linkState: StateFlow<GattLinkState>
     val changes: Flow<CharacteristicChange>
 
+    /**
+     * The peripheral's GATT table changed (a Service Changed indication): services may have been added or removed,
+     * and characteristics found before are stale. The link itself may still be up.
+     */
+    val servicesChanged: Flow<Unit>
+
     /** Connects and discovers services. Throws [GattException] (including [GattTimeoutException]) or [BleUnavailableException]. */
     suspend fun connect()
+
+    /** Discovers services again, after [servicesChanged]. */
+    suspend fun discoverServices()
 
     fun hasCharacteristic(service: UUID, characteristic: UUID): Boolean
 

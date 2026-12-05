@@ -51,6 +51,7 @@ internal class BleSmartPlugSession(
         clientJob = sessionScope.launch {
             launch { gatt.changes.collect { change -> onChange(change.uuid, change.value) } }
             launch { gatt.linkState.collect(::onLinkState) }
+            launch { gatt.servicesChanged.collect { onServicesChanged(gatt) } }
         }
         try {
             gatt.connect()
@@ -116,6 +117,29 @@ internal class BleSmartPlugSession(
     private fun onLinkState(state: GattLinkState) {
         if (state == GattLinkState.DISCONNECTED && _connectionState.value == ConnectionState.Connected) {
             fail(FailureReason.CONNECTION_LOST)
+        }
+    }
+
+    /**
+     * The plug's GATT table changed under a live link. If the plug service is gone (the simulator stopped, or new
+     * firmware dropped it) the plug is lost to us even though the link is up. If it is still there, its handles may
+     * have moved: read the state again and re-subscribe.
+     */
+    private suspend fun onServicesChanged(gatt: GattClient) {
+        if (_connectionState.value != ConnectionState.Connected) return
+        try {
+            gatt.discoverServices()
+            if (!gatt.hasCharacteristic(SmartPlugProfile.SERVICE, SmartPlugProfile.POWER_STATE)) {
+                if (client === gatt) fail(FailureReason.CONNECTION_LOST)
+                return
+            }
+            PowerStateCodec.decode(gatt.read(SmartPlugProfile.SERVICE, SmartPlugProfile.POWER_STATE))
+                ?.let { _powerState.value = it.toPowerState() }
+            gatt.enableNotifications(SmartPlugProfile.SERVICE, SmartPlugProfile.POWER_STATE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (client === gatt) fail(e.toFailureReason())
         }
     }
 
