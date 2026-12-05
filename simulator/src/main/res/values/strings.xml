@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">DeviceLab Simulator</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="power">Power</string>
+    <string name="status_running">Advertising as a smart plug</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="connected_devices">Connected devices: %1$d</string>
+    <string name="permissions_denied">Bluetooth permissions are needed to act as a plug.</string>
+    <string name="notification_channel">Simulator</string>
+    <string name="notification_text">Simulating a smart plug over BLE</string>
+</resources>

@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Simulator" parent="Theme.Material3.DayNight" />
+</resources>
