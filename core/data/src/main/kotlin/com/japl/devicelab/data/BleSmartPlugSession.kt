@@ -60,12 +60,19 @@ internal class BleSmartPlugSession(
             _powerState.value = PowerStateCodec.decode(gatt.read(SmartPlugProfile.SERVICE, SmartPlugProfile.POWER_STATE))
                 ?.toPowerState()
             gatt.enableNotifications(SmartPlugProfile.SERVICE, SmartPlugProfile.POWER_STATE)
+            if (client !== gatt) return
             _connectionState.value = ConnectionState.Connected
+            // The link-state collector ignores drops while still Connecting, so check once more after the switch.
+            if (gatt.linkState.value == GattLinkState.DISCONNECTED) fail(FailureReason.CONNECTION_LOST)
         } catch (e: CancellationException) {
-            releaseClient()
+            if (client === gatt) {
+                releaseClient()
+                _connectionState.value = ConnectionState.Disconnected
+            }
             throw e
         } catch (e: Exception) {
-            fail(e.toFailureReason())
+            // disconnect() or close() already released this client: its failure is expected, not news.
+            if (client === gatt) fail(e.toFailureReason())
         }
     }
 
@@ -80,9 +87,18 @@ internal class BleSmartPlugSession(
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: GattTimeoutException) {
+            // Its callback may still arrive later and be taken for the next operation's: drop this client.
+            if (client === gatt) fail(FailureReason.TIMEOUT)
+            Result.failure(e)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    override fun disconnect() {
+        releaseClient()
+        _connectionState.value = ConnectionState.Disconnected
     }
 
     override fun close() {

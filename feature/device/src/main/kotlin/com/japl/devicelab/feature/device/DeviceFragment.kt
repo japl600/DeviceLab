@@ -87,6 +87,17 @@ class DeviceFragment : Fragment(R.layout.fragment_device) {
         FailureReason.UNKNOWN -> R.string.error_unknown
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.resume()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // A rotation stops and restarts the screen with the same ViewModel: keep the link through it.
+        if (!requireActivity().isChangingConfigurations) viewModel.pause()
+    }
+
     override fun onDestroyView() {
         binding = null
         super.onDestroyView()

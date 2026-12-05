@@ -43,6 +43,14 @@ class DeviceViewModel @AssistedInject constructor(
         if (state is ConnectionState.Failed || state == ConnectionState.Disconnected) connect()
     }
 
+    /** The screen left the foreground: give the connection back (the design keeps BLE links only in the foreground). */
+    fun pause() = session.disconnect()
+
+    /** The screen came back: reconnect if [pause] dropped the link. A failure waits for the user's Retry. */
+    fun resume() {
+        if (session.connectionState.value == ConnectionState.Disconnected) connect()
+    }
+
     fun togglePower() {
         val power = session.powerState.value ?: return
         if (session.connectionState.value != ConnectionState.Connected || isWriting.value) return

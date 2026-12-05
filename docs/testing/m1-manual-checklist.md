@@ -27,3 +27,10 @@ BLE does not run on the emulator, so the radio paths are checked by hand on two 
 | 6 | Stop the simulator while connected | "The connection was lost" with Retry; after starting the simulator again, Retry connects | Pending |
 | 7 | Turn Bluetooth off on the Pixel and scan | "Bluetooth is off" with "Turn on Bluetooth", which turns it on | Pending |
 | 8 | Press back while connecting, then open the device again five times | Every connection still succeeds (no leaked GATT clients) | Pending |
+| 9 | Turn Bluetooth off on the Pixel during a scan | The scan stops at once with "Bluetooth is off" | Pending |
+| 10 | Turn Bluetooth off on the Pixel while connected | The device screen leaves "Connected" for a failure with Retry | Pending |
+| 11 | Walk out of range while connected | The device screen shows the connection as lost | Pending |
+| 12 | Press Home while connected, then come back | The simulator shows the Pixel disconnected while away; on return DeviceLab reconnects by itself | Pending |
+| 13 | Rotate the Pixel while connected | The connection stays up (no reconnect) | Pending |
+
+Watch during 8 and 12: some Android 8 stacks stop advertising after a central connects. If the Huawei does, reconnecting fails with a timeout; note it here before changing the simulator.

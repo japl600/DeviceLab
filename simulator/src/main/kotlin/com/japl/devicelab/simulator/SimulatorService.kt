@@ -245,6 +245,8 @@ class SimulatorService : Service() {
     override fun onDestroy() {
         if (hasBluetoothPermissions()) {
             advertiser?.stopAdvertising(advertiseCallback)
+            // Drop the centrals explicitly: closing the server alone may leave their links up until a supervision timeout.
+            gattServer?.let { server -> connected.values.toList().forEach(server::cancelConnection) }
             gattServer?.close()
         }
         gattServer = null

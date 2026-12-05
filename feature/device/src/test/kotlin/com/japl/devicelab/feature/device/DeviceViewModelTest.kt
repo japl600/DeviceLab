@@ -85,6 +85,30 @@ class DeviceViewModelTest {
         assertTrue(session.closed)
     }
 
+    @Test
+    fun pause_disconnectsSession() = runTest {
+        val viewModel = viewModel()
+        viewModel.pause()
+        assertEquals(1, session.disconnectCalls)
+        assertEquals(ConnectionState.Disconnected, viewModel.uiState.value.connection)
+    }
+
+    @Test
+    fun resume_afterPause_reconnects() = runTest {
+        val viewModel = viewModel()
+        viewModel.pause()
+        viewModel.resume()
+        assertEquals(2, session.connectCalls)
+        assertEquals(ConnectionState.Connected, viewModel.uiState.value.connection)
+    }
+
+    @Test
+    fun resume_whileConnected_doesNothing() = runTest {
+        val viewModel = viewModel()
+        viewModel.resume()
+        assertEquals(1, session.connectCalls)
+    }
+
     private companion object {
         const val ADDRESS = "AA:BB:CC:DD:EE:FF"
     }

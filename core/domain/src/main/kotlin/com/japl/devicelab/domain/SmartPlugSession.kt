@@ -14,5 +14,9 @@ interface SmartPlugSession {
 
     suspend fun setPower(state: PowerState): Result<Unit>
 
+    /** Drops the connection but keeps the session usable: [connect] can be called again. */
+    fun disconnect()
+
+    /** Releases the session for good. */
     fun close()
 }

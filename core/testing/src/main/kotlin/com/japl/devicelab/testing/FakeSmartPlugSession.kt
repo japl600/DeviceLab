@@ -23,6 +23,8 @@ class FakeSmartPlugSession(val address: String) : SmartPlugSession {
     val powerWrites = mutableListOf<PowerState>()
     var closed = false
         private set
+    var disconnectCalls = 0
+        private set
 
     override suspend fun connect() {
         connectCalls++
@@ -34,6 +36,11 @@ class FakeSmartPlugSession(val address: String) : SmartPlugSession {
     override suspend fun setPower(state: PowerState): Result<Unit> {
         powerWrites += state
         return setPowerResult.onSuccess { powerState.value = state }
+    }
+
+    override fun disconnect() {
+        disconnectCalls++
+        connectionState.value = ConnectionState.Disconnected
     }
 
     override fun close() {

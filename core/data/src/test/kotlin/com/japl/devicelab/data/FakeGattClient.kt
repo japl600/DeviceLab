@@ -5,6 +5,7 @@ import com.japl.devicelab.ble.GattClient
 import com.japl.devicelab.ble.GattException
 import com.japl.devicelab.ble.GattLinkState
 import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -18,6 +19,12 @@ class FakeGattClient : GattClient {
     var powerValue = byteArrayOf(0)
     var writeError: Throwable? = null
 
+    /** When set, connect() suspends until it completes; close() fails it, like the real client does. */
+    var connectGate: CompletableDeferred<Unit>? = null
+
+    /** Simulates the link dropping right after notifications are enabled, before the session reports Connected. */
+    var dropLinkOnEnableNotifications = false
+
     val writes = mutableListOf<Pair<UUID, ByteArray>>()
     val notificationsEnabled = mutableListOf<UUID>()
     var closed = false
@@ -29,6 +36,7 @@ class FakeGattClient : GattClient {
             linkState.value = GattLinkState.DISCONNECTED
             throw it
         }
+        connectGate?.await()
         linkState.value = GattLinkState.CONNECTED
     }
 
@@ -43,10 +51,12 @@ class FakeGattClient : GattClient {
 
     override suspend fun enableNotifications(service: UUID, characteristic: UUID) {
         notificationsEnabled += characteristic
+        if (dropLinkOnEnableNotifications) linkState.value = GattLinkState.DISCONNECTED
     }
 
     override fun close() {
         closed = true
+        connectGate?.completeExceptionally(GattException(null, "Connection closed"))
         linkState.value = GattLinkState.DISCONNECTED
     }
 

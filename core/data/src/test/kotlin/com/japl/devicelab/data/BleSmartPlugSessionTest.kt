@@ -11,9 +11,13 @@ import com.japl.devicelab.protocol.SmartPlugProfile
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -128,5 +132,57 @@ class BleSmartPlugSessionTest {
         session.close()
         assertTrue(clients.single().closed)
         assertEquals(ConnectionState.Disconnected, session.connectionState.value)
+    }
+
+    @Test
+    fun cancelDuringConnect_closesGatt() = test {
+        configure = { connectGate = CompletableDeferred() }
+        val session = session()
+        val job = launch { session.connect() }
+        job.cancel()
+        assertTrue(clients.single().closed)
+    }
+
+    @Test
+    fun disconnectDuringConnect_endsDisconnected_andClosesGatt() = runTest {
+        // A standard dispatcher, so the failed connect resumes after disconnect() returns, as on a real device.
+        configure = { connectGate = CompletableDeferred() }
+        val session = session()
+        launch { session.connect() }
+        runCurrent()
+        session.disconnect()
+        advanceUntilIdle()
+        assertTrue(clients.single().closed)
+        assertEquals(ConnectionState.Disconnected, session.connectionState.value)
+    }
+
+    @Test
+    fun disconnect_afterConnected_closesGatt_andAllowsReconnect() = test {
+        val session = session()
+        session.connect()
+        session.disconnect()
+        assertTrue(clients.single().closed)
+        assertEquals(ConnectionState.Disconnected, session.connectionState.value)
+        session.connect()
+        assertEquals(ConnectionState.Connected, session.connectionState.value)
+        assertEquals(2, clients.size)
+    }
+
+    @Test
+    fun setPower_whenWriteTimesOut_failsWithTimeout_andReleasesClient() = test {
+        val session = session()
+        session.connect()
+        clients.single().writeError = GattTimeoutException("write")
+        assertTrue(session.setPower(PowerState.ON).isFailure)
+        assertEquals(ConnectionState.Failed(FailureReason.TIMEOUT), session.connectionState.value)
+        assertTrue(clients.single().closed)
+    }
+
+    @Test
+    fun linkDropsDuringSetup_failsWithConnectionLost() = test {
+        configure = { dropLinkOnEnableNotifications = true }
+        val session = session()
+        session.connect()
+        assertEquals(ConnectionState.Failed(FailureReason.CONNECTION_LOST), session.connectionState.value)
     }
 }
