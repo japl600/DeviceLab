@@ -26,7 +26,7 @@ BLE does not run on the emulator, so the radio paths are checked by hand on two 
 | 3 | Tap the Huawei | Connecting, then Connected; the switch matches the simulator | Pass (2026-12-05) |
 | 4 | Toggle on the Pixel | The simulator switch follows | Pass (2026-12-05) |
 | 5 | Toggle on the simulator | The Pixel switch follows within a second | Pass (2026-12-05) |
-| 6 | Stop the simulator while connected | "The connection was lost" with Retry; after starting the simulator again, Retry connects | Pending |
+| 6 | Stop the simulator while connected | "The connection was lost" with Retry; after starting the simulator again, a new scan finds it (under a new address) and it connects | Pass (2026-12-05, second run) |
 | 7 | Turn Bluetooth off on the Pixel and scan | "Bluetooth is off" with "Turn on Bluetooth", which turns it on | Pending |
 | 8 | Press back while connecting, then open the device again five times | Every connection still succeeds (no leaked GATT clients) | Pending |
 | 9 | Turn Bluetooth off on the Pixel during a scan | The scan stops at once with "Bluetooth is off" | Pending |
@@ -41,3 +41,8 @@ Row 6, first run (2026-12-05): failed, the Pixel stayed on "Connected". Stopping
 service, but the link stays up because another GATT server on the Huawei (Google Play services) shares it, so the
 Pixel got a Service Changed indication instead of a disconnection. DeviceLab now rediscovers services on Service
 Changed and reports the connection as lost when the plug service is gone.
+
+Row 6, second run: "connection lost" works. Retry after Start timed out, because Android gives the simulator a new
+random address every time it starts advertising (seen: `…:B3:79`, then `…:79:4B`), so Retry dials an address
+nobody answers. A real plug keeps its address. Recognizing a plug across address changes is M3 (bonding resolves
+it), so row 6 now expects a new scan.
