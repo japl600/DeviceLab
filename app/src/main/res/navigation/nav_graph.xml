@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The features do not depend on each other: the scan screen reaches the device screen through its deep link. -->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/scanFragment">
+
+    <fragment
+        android:id="@+id/scanFragment"
+        android:name="com.japl.devicelab.feature.scan.ScanFragment" />
+
+    <fragment
+        android:id="@+id/deviceFragment"
+        android:name="com.japl.devicelab.feature.device.DeviceFragment">
+        <argument
+            android:name="address"
+            app:argType="string" />
+        <deepLink app:uri="devicelab://device/{address}" />
+    </fragment>
+
+</navigation>

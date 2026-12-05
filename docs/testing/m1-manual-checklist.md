@@ -1,0 +1,29 @@
+# M1 manual checklist
+
+BLE does not run on the emulator, so the radio paths are checked by hand on two phones:
+
+- **Huawei Mate 10 Lite (Android 8.0):** install the simulator (`./gradlew :simulator:installDebug`) and tap **Start**.
+- **Pixel 6 Pro:** install DeviceLab (`./gradlew :app:installDebug`).
+
+## Simulator alone (with nRF Connect on the Pixel)
+
+| # | Scenario | Expected | Result |
+|---|----------|----------|--------|
+| S1 | Scan in nRF Connect | A device advertising `a6c1e000-4b7d-4f3a-9c2e-1d5b8e6f7a01`, with the Huawei's name | Pending |
+| S2 | Connect and read the power characteristic | `0x00` | Pending |
+| S3 | Write `0x01` | The simulator switch turns on and the log shows the write | Pending |
+| S4 | Enable notifications, flip the simulator switch | nRF Connect shows the new value | Pending |
+| S5 | Write `0x02` | nRF Connect shows an error; the simulator state does not change | Pending |
+
+## DeviceLab end to end
+
+| # | Scenario | Expected | Result |
+|---|----------|----------|--------|
+| 1 | First launch, deny the permissions | A message explains why they are needed; "Grant permissions" asks again or opens the app settings | Pending |
+| 2 | Scan | The Huawei appears with its name and RSSI; the scan stops by itself after 15 s | Pending |
+| 3 | Tap the Huawei | Connecting, then Connected; the switch matches the simulator | Pending |
+| 4 | Toggle on the Pixel | The simulator switch follows | Pending |
+| 5 | Toggle on the simulator | The Pixel switch follows within a second | Pending |
+| 6 | Stop the simulator while connected | "The connection was lost" with Retry; after starting the simulator again, Retry connects | Pending |
+| 7 | Turn Bluetooth off on the Pixel and scan | "Bluetooth is off" with "Turn on Bluetooth", which turns it on | Pending |
+| 8 | Press back while connecting, then open the device again five times | Every connection still succeeds (no leaked GATT clients) | Pending |

@@ -19,6 +19,13 @@ DeviceLab is an Android app that discovers, connects to and controls a smart plu
 | Peripheral (simulated smart plug) | Huawei Mate 10 Lite | 8.0 (API 26) |
 | Central (DeviceLab app) | Google Pixel 6 Pro | 12 or later |
 
+## Run it
+
+1. On the phone that plays the plug (Android 8.0 or later with BLE advertising): `./gradlew :simulator:installDebug`, open **DeviceLab Simulator** and tap **Start**.
+2. On the other phone: `./gradlew :app:installDebug`, open **DeviceLab**, tap **Scan** and pick the plug.
+
+The radio paths are checked by hand with the [M1 manual checklist](docs/testing/m1-manual-checklist.md).
+
 ## Stack
 
 Kotlin 2, Fragments with XML layouts and ViewBinding, Dagger 2, Coroutines and Flow, multi-module Clean Architecture, unit tests in GitHub Actions.
