@@ -26,3 +26,5 @@ rootProject.name = "DeviceLab"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":protocol")
+include(":core:domain")
+include(":core:testing")
