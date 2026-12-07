@@ -32,5 +32,4 @@ Kotlin 2, Fragments with XML layouts and ViewBinding, Dagger 2, Coroutines and F
 
 ## Design
 
-- [Design](docs/superpowers/specs/2026-12-05-devicelab-ble-design.md)
-- [M1 implementation plan](docs/superpowers/plans/2026-12-05-devicelab-m1-connect-and-control.md)
+Milestones, architecture and the GATT contract are described in the [design document](docs/design.md).
