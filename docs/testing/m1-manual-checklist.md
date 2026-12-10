@@ -31,7 +31,7 @@ BLE does not run on the emulator, so the radio paths are checked by hand on two 
 | 8 | Press back while connecting, then open the device again five times | Every connection still succeeds (no leaked GATT clients) | Pass (2026-12-09) |
 | 9 | Turn Bluetooth off on the Pixel during a scan | The scan stops at once with "Bluetooth is off" | Pass (2026-12-05) |
 | 10 | Turn Bluetooth off on the Pixel while connected | The device screen leaves "Connected" for a failure with Retry | Pass (2026-12-09, second run) |
-| 11 | Walk out of range while connected | The device screen shows the connection as lost | Pending |
+| 11 | Walk out of range while connected | The device screen shows the connection as lost | Pass (2026-12-09) |
 | 12 | Press Home while connected, then come back | The simulator shows the Pixel disconnected while away; on return DeviceLab reconnects by itself | Pass (2026-12-05) |
 | 13 | Rotate the Pixel while connected | The connection stays up (no reconnect) | Pass (2026-12-05) |
 
@@ -50,3 +50,7 @@ it), so row 6 now expects a new scan.
 Row 10, first run (2026-12-09): failed, the screen stayed on "Connected" and every write was rejected. Turning
 Bluetooth off takes the link down without calling onConnectionStateChange (the calls just fail with
 DeadObjectException). The GATT client now watches the adapter state and reports "Bluetooth is off" with Retry.
+
+Seen during row 11: after a lost connection the scan list sometimes shows the plug twice. The list is keyed by
+address, and the Huawei starts advertising under a new random address, so within one scan both the old and the new
+entry appear. Only the new one connects. Recognizing a plug across addresses is M3.

@@ -6,7 +6,7 @@ DeviceLab is an Android app that discovers, connects to and controls a smart plu
 
 | Milestone | Scope | Status |
 |-----------|-------|--------|
-| M1: connect and control | Scan by service UUID, connect, read and toggle the power state, live notifications | In progress |
+| M1: connect and control | Scan by service UUID, connect, read and toggle the power state, live notifications | Done |
 | M2: robust connection | GATT operation queue with timeouts, MTU, firmware version, reconnection with backoff and jitter, error handling | Planned |
 | M3: onboarding and pairing | Discover, bond, name and save a device; encrypted characteristic; bond loss | Planned |
 | M4: OTA firmware update | Chunked transfer with progress, version and CRC32 validation, resume after disconnection | Planned |
