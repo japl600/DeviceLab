@@ -4,7 +4,8 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-enum class GattLinkState { CONNECTING, CONNECTED, DISCONNECTED }
+/** ADAPTER_OFF: the phone's Bluetooth was turned off, which takes every link down. */
+enum class GattLinkState { CONNECTING, CONNECTED, DISCONNECTED, ADAPTER_OFF }
 
 /** A notification from the peripheral: the characteristic and its new value. */
 class CharacteristicChange(val uuid: UUID, val value: ByteArray)

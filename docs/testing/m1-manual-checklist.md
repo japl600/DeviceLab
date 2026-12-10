@@ -28,9 +28,9 @@ BLE does not run on the emulator, so the radio paths are checked by hand on two 
 | 5 | Toggle on the simulator | The Pixel switch follows within a second | Pass (2026-12-05) |
 | 6 | Stop the simulator while connected | "The connection was lost" with Retry; after starting the simulator again, a new scan finds it (under a new address) and it connects | Pass (2026-12-05, second run) |
 | 7 | Turn Bluetooth off on the Pixel and scan | "Bluetooth is off" with "Turn on Bluetooth", which turns it on | Pass (2026-12-05) |
-| 8 | Press back while connecting, then open the device again five times | Every connection still succeeds (no leaked GATT clients) | Pending |
+| 8 | Press back while connecting, then open the device again five times | Every connection still succeeds (no leaked GATT clients) | Pass (2026-12-09) |
 | 9 | Turn Bluetooth off on the Pixel during a scan | The scan stops at once with "Bluetooth is off" | Pass (2026-12-05) |
-| 10 | Turn Bluetooth off on the Pixel while connected | The device screen leaves "Connected" for a failure with Retry | Pending |
+| 10 | Turn Bluetooth off on the Pixel while connected | The device screen leaves "Connected" for a failure with Retry | Pass (2026-12-09, second run) |
 | 11 | Walk out of range while connected | The device screen shows the connection as lost | Pending |
 | 12 | Press Home while connected, then come back | The simulator shows the Pixel disconnected while away; on return DeviceLab reconnects by itself | Pass (2026-12-05) |
 | 13 | Rotate the Pixel while connected | The connection stays up (no reconnect) | Pass (2026-12-05) |
@@ -46,3 +46,7 @@ Row 6, second run: "connection lost" works. Retry after Start timed out, because
 random address every time it starts advertising (seen: `…:B3:79`, then `…:79:4B`), so Retry dials an address
 nobody answers. A real plug keeps its address. Recognizing a plug across address changes is M3 (bonding resolves
 it), so row 6 now expects a new scan.
+
+Row 10, first run (2026-12-09): failed, the screen stayed on "Connected" and every write was rejected. Turning
+Bluetooth off takes the link down without calling onConnectionStateChange (the calls just fail with
+DeadObjectException). The GATT client now watches the adapter state and reports "Bluetooth is off" with Retry.

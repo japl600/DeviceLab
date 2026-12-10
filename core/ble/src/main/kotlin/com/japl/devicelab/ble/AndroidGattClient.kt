@@ -1,6 +1,7 @@
 package com.japl.devicelab.ble
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -9,8 +10,12 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
+import androidx.core.content.ContextCompat
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
@@ -54,9 +59,30 @@ class AndroidGattClient(
     private val _servicesChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val servicesChanged: Flow<Unit> = _servicesChanged.asSharedFlow()
 
+    private var watchingAdapter = false
+
+    // Turning Bluetooth off takes the link down without any BluetoothGattCallback: the client would look connected
+    // forever, and every operation would fail with DeadObjectException. Watch the adapter instead.
+    private val adapterReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+            if (state == BluetoothAdapter.STATE_TURNING_OFF || state == BluetoothAdapter.STATE_OFF) {
+                _linkState.value = GattLinkState.ADAPTER_OFF
+                pending?.completeExceptionally(BleUnavailableException())
+            }
+        }
+    }
+
     override suspend fun connect() {
         val adapter = bluetoothManager.adapter?.takeIf { it.isEnabled } ?: throw BleUnavailableException()
         val device = adapter.getRemoteDevice(address)
+        ContextCompat.registerReceiver(
+            context,
+            adapterReceiver,
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        watchingAdapter = true
         runOperation("connect") {
             _linkState.value = GattLinkState.CONNECTING
             // autoConnect = false: connect now or fail fast. TRANSPORT_LE avoids dual-mode phones picking Classic.
@@ -122,6 +148,10 @@ class AndroidGattClient(
     }
 
     override fun close() {
+        if (watchingAdapter) {
+            context.unregisterReceiver(adapterReceiver)
+            watchingAdapter = false
+        }
         // close(), not only disconnect(): each BluetoothGatt holds one of the few client slots the stack has.
         gatt?.let {
             it.disconnect()

@@ -64,7 +64,7 @@ internal class BleSmartPlugSession(
             if (client !== gatt) return
             _connectionState.value = ConnectionState.Connected
             // The link-state collector ignores drops while still Connecting, so check once more after the switch.
-            if (gatt.linkState.value == GattLinkState.DISCONNECTED) fail(FailureReason.CONNECTION_LOST)
+            onLinkState(gatt.linkState.value)
         } catch (e: CancellationException) {
             if (client === gatt) {
                 releaseClient()
@@ -115,8 +115,11 @@ internal class BleSmartPlugSession(
     }
 
     private fun onLinkState(state: GattLinkState) {
-        if (state == GattLinkState.DISCONNECTED && _connectionState.value == ConnectionState.Connected) {
-            fail(FailureReason.CONNECTION_LOST)
+        if (_connectionState.value != ConnectionState.Connected) return
+        when (state) {
+            GattLinkState.DISCONNECTED -> fail(FailureReason.CONNECTION_LOST)
+            GattLinkState.ADAPTER_OFF -> fail(FailureReason.BLUETOOTH_OFF)
+            GattLinkState.CONNECTING, GattLinkState.CONNECTED -> Unit
         }
     }
 

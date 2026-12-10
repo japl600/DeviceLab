@@ -29,6 +29,9 @@ class FakeGattClient : GattClient {
     var discoveries = 0
         private set
 
+    /** Simulates Bluetooth being turned off right after notifications are enabled. */
+    var turnBluetoothOffOnEnableNotifications = false
+
     val writes = mutableListOf<Pair<UUID, ByteArray>>()
     val notificationsEnabled = mutableListOf<UUID>()
     var closed = false
@@ -60,6 +63,7 @@ class FakeGattClient : GattClient {
     override suspend fun enableNotifications(service: UUID, characteristic: UUID) {
         notificationsEnabled += characteristic
         if (dropLinkOnEnableNotifications) linkState.value = GattLinkState.DISCONNECTED
+        if (turnBluetoothOffOnEnableNotifications) linkState.value = GattLinkState.ADAPTER_OFF
     }
 
     override fun close() {

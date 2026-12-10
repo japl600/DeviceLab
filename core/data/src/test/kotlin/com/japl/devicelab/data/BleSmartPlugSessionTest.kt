@@ -131,6 +131,23 @@ class BleSmartPlugSessionTest {
     }
 
     @Test
+    fun bluetoothTurnedOffWhileConnected_failsWithBluetoothOff_andClosesGatt() = test {
+        val session = session()
+        session.connect()
+        clients.single().linkState.value = GattLinkState.ADAPTER_OFF
+        assertEquals(ConnectionState.Failed(FailureReason.BLUETOOTH_OFF), session.connectionState.value)
+        assertTrue(clients.single().closed)
+    }
+
+    @Test
+    fun bluetoothTurnedOffDuringSetup_failsWithBluetoothOff() = test {
+        configure = { turnBluetoothOffOnEnableNotifications = true }
+        val session = session()
+        session.connect()
+        assertEquals(ConnectionState.Failed(FailureReason.BLUETOOTH_OFF), session.connectionState.value)
+    }
+
+    @Test
     fun setPower_writesEncodedValue_andUpdatesState() = test {
         val session = session()
         session.connect()
