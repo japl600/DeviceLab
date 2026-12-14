@@ -35,6 +35,10 @@ reconnected from a "My devices" screen. A known device must be recognized across
 changes: an Android peripheral advertises under a new random address each time it starts
 (seen during M1 testing), so a stored address alone goes stale; bonding gives the identity
 that resolves it. Bond loss is handled (the device was unpaired on either side).
+Wi-Fi provisioning, as a camera does during setup: DeviceLab sends a network name and
+password over the encrypted link and shows the result the device reports (connecting,
+connected or wrong password). The simulator only models these answers and never joins a
+network.
 
 **M4: OTA firmware update.**
 A custom, chunked update protocol. DeviceLab sends a firmware image and shows progress;
@@ -104,6 +108,9 @@ disconnects in `onStop` (except on rotation) and reconnects in `onStart`.
 - **Smart Plug service** (custom 128-bit UUID)
   - Power state: read, write, notify. One byte: 0 = off, 1 = on.
   - Device name: read, encrypted write (M3).
+  - Wi-Fi credentials: encrypted write (M3). Network name and password do not fit in the
+    default MTU, so this relies on the larger MTU requested in M2.
+  - Wi-Fi status: read, notify (M3): connecting, connected or wrong password.
 - **Device Information service** (`0x180A`, M2)
   - Firmware Revision String (`0x2A26`).
 - **OTA service** (custom, M4)
