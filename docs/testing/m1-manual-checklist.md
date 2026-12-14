@@ -11,11 +11,16 @@ BLE does not run on the emulator, so the radio paths are checked by hand on two 
 
 | # | Scenario | Expected | Result |
 |---|----------|----------|--------|
-| S1 | Scan in nRF Connect | A device advertising `a6c1e000-4b7d-4f3a-9c2e-1d5b8e6f7a01`, with the Huawei's name | Pending |
-| S2 | Connect and read the power characteristic | `0x00` | Pending |
-| S3 | Write `0x01` | The simulator switch turns on and the log shows the write | Pending |
-| S4 | Enable notifications, flip the simulator switch | nRF Connect shows the new value | Pending |
-| S5 | Write `0x02` | nRF Connect shows an error; the simulator state does not change | Pending |
+| S1 | Scan in nRF Connect | A device advertising `a6c1e000-4b7d-4f3a-9c2e-1d5b8e6f7a01`, with the Huawei's name | Pass (2026-12-14) |
+| S2 | Connect and read the power characteristic | `0x00` | Pass (2026-12-14) |
+| S3 | Write `0x01` | The simulator switch turns on and the log shows the write | Pass (2026-12-14) |
+| S4 | Enable notifications, flip the simulator switch | nRF Connect shows the new value | Pass (2026-12-14) |
+| S5 | Write `0x02` | nRF Connect shows an error; the simulator state does not change | Pass (2026-12-14) |
+
+S2: the first connection attempt from nRF Connect failed with GATT status 147 / 133 (connection not established);
+the second one connected. DeviceLab shows Retry for this case; automatic retries belong to M2.
+
+S5: the simulator answers with ATT error `0x13` (Value Not Allowed).
 
 ## DeviceLab end to end
 
